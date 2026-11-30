@@ -1,0 +1,30 @@
+# build outputs
+build/
+*.vvp
+*.vcd
+*.fst
+sw/selftest/*.hex
+sw/selftest/*.bin
+sw/selftest/*.lst
+__pycache__/
+
+# Foundry PDK data is under NDA and must never be committed.
+# Physical-design outputs and PDK views are blocked here as a safety net.
+*.gds
+*.gds.gz
+*.oas
+*.lef
+*.def
+*.lib
+*.db
+*.cdl
+*.spef
+*.sdf
+*.spice
+*.sp
+*.lyrdb
+*.lvsdb
+*.drc
+*.lvs
+runs/
+pdk/

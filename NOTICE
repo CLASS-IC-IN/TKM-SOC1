@@ -1,0 +1,14 @@
+TKM-SOC1
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project contains third-party RTL under its original licenses:
+
+* SERV / servile (rtl/serv, rtl/servile) - Copyright Olof Kindgren - ISC / Apache-2.0
+  https://github.com/olofk/serv
+* wb_intercon (rtl/wb_intercon) - Copyright Olof Kindgren - ISC
+* qqspi (rtl/wb_qqspi/qqspi.v) - Copyright Hirosh Dabui - ISC
+* SoC integration (rtl/serv_soc_wb, rtl/gpio, rtl/wb_qqspi/wb_qqspi.v) derived from
+  tt_um_divadnauj_GB_serv_soc_wb by J. D. Guerrero Balaguera - Apache-2.0
+  (rtl/LICENSE-tt_um_serv_soc_wb)
+
+The license header in each source file is authoritative for that file.
