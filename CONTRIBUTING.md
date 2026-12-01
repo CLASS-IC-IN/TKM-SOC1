@@ -3,6 +3,9 @@
 Thanks for helping. Bug reports, documentation fixes, firmware tests, RTL improvements and
 FPGA bring-up work are all welcome.
 
+First time? [doc/GETTING_STARTED.md](doc/GETTING_STARTED.md) explains the tools, the
+simulation and the pull-request steps in detail.
+
 ## Workflow
 
 1. **Open an issue** for anything larger than a small fix, so the approach can be agreed first.
@@ -11,8 +14,12 @@ FPGA bring-up work are all welcome.
    * Collaborators with write access may create branches here directly.
    Use a descriptive name, e.g. `fix/spi-write-frame`, `feat/uart-test`, `doc/pinout`.
 3. **Commit** small, focused changes with clear messages.
-4. **Run the simulation** before pushing: `bash scripts/rtl_sim.sh` must end with `*** PASS`.
-5. **Open a pull request into `main`** and fill in the template.
+4. **Run the tests** before pushing: `bash scripts/run_tests.sh` must report PASS for every
+   test.
+5. **Open a pull request into `main`** and fill in the template. A detailed description is
+   required: **what** the change does, **why**, and **how you tested it**. The
+   `pr-description` check fails while the "What does this change?" or "How was it tested?"
+   section is empty, and runs again when you edit the description.
 
 `main` is protected: nobody pushes to it directly. Every change needs a pull request, the
 `rtl-sim` check must pass, and the maintainer reviews and merges it. Other branches are free
@@ -27,8 +34,11 @@ to use.
 * Keep the RTL synthesizable Verilog-2005 (SystemVerilog only in testbenches).
 * Changing the pins, memory map or SPI protocol? Update `doc/ARCHITECTURE.md` and the affected
   diagrams in `doc/drawio/` (edit them in draw.io, see `doc/drawio/README.md`).
-* New firmware tests go in `sw/selftest/selftest.S` and must report through the existing
-  PASS / FAIL mechanism.
+* C programs go in `sw/c/` (see `sw/c/README.md`); CPU instruction tests stay in assembly.
+* New assembly tests go in `sw/tests/<name>.S` (copy `sw/tests/example.S`, see
+  `sw/tests/README.md`); changes to the core CPU test go in `sw/selftest/selftest.S`. Both
+  report through the PASS / FAIL mechanism, and CI runs them all.
+* Commit source only: no `.hex`, `.bin`, `.elf`, `.lst` or `build/` outputs. CI rejects them.
 * Keep third-party license headers intact.
 
 ## License of contributions

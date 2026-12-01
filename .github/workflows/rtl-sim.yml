@@ -8,11 +8,20 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install Icarus Verilog
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Install Icarus Verilog and the RISC-V C toolchain (clang + lld)
+        run: sudo apt-get update && sudo apt-get install -y iverilog clang lld
       - name: Block physical-design and PDK files
         run: |
           bad=$(git ls-files | grep -iE '\.(gds|gds\.gz|oas|lef|def|lib|db|cdl|spef|sdf|spice|sp|lyrdb|lvsdb)$' || true)
           if [ -n "$bad" ]; then echo "PDK / layout files are not allowed in this repository:"; echo "$bad"; exit 1; fi
-      - name: RTL self-test simulation
-        run: bash scripts/rtl_sim.sh
+      - name: Block generated files
+        run: |
+          bad=$(git ls-files | grep -iE '\.(hex|bin|elf|lst|vvp|vcd|fst)$' || true)
+          if [ -n "$bad" ]; then
+            echo "Generated files must not be committed (the scripts rebuild them from source):"; echo "$bad"
+            echo "Commit the source (.S / .c) instead; see doc/GETTING_STARTED.md."; exit 1
+          fi
+      - name: All firmware tests (self-test, sw/tests/*.S, C test)
+        run: REQUIRE_C=1 bash scripts/run_tests.sh
+      - name: Build the C examples
+        run: bash scripts/build_c.sh blink

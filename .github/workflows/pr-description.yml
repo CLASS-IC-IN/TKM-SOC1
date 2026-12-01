@@ -1,0 +1,17 @@
+name: pr-description
+# Fails when a pull request has no real description (see scripts/check_pr_description.py).
+# Runs again whenever the description is edited.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  pr-description:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the pull request description
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/check_pr_description.py

@@ -127,11 +127,23 @@ and `selftest_sim.hex` (short delays for simulation).
 Result: `gpio_o` = RUN (bit 3) + PASS (bit 1) or FAIL (bit 2); bit 0 toggles after PASS.
 RAM[0] = `0x600DC0DE` on pass or `0xBAD000nn` (nn = failing test), RAM[4] = last test started.
 
+### C programs
+
+`sw/c/` lets firmware be written in C (details in `sw/c/README.md`). `crt0.S` sets the stack
+at the top of the RAM, copies initialised variables from their ROM image and clears the rest,
+then calls `main()`. `link.ld` places code and constants in the ROM at `0x0000_0000` and
+variables and stack in the RAM above the 64-byte result mailbox. SERV has no multiplier, so
+`runtime.c` supplies `__mulsi3`, `__divsi3`, … and the `mem*` functions; there is no C library.
+`scripts/build_c.sh <prog>` compiles with `-march=rv32e -mabi=ilp32e` (clang + lld or RISC-V
+GCC) and `elf2hex.py` writes the same `.hex`/`.bin` image format as the assembler.
+`ctest.c` checks start-up, memory layout and runtime and reports through the same mailbox.
+
 ## 8. Verification
 
 `bash scripts/rtl_sim.sh` runs the chip RTL, the FPGA emulator and the self-test firmware
 in Icarus Verilog; it passes when GPIO shows RUN + PASS, the heartbeat toggles and RAM[0]
-holds `0x600DC0DE`. The same simulation runs on every pull request (GitHub Actions).
+holds `0x600DC0DE`. `bash scripts/rtl_sim.sh ctest` does the same with the C test program.
+Both simulations run on every pull request (GitHub Actions).
 
 Physical implementation (synthesis, place and route, sign-off) uses the foundry PDK, which
 is under NDA. That flow and everything derived from the PDK are kept outside this repository.
