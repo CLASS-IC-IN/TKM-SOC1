@@ -29,6 +29,7 @@ Needs Python 3 and Icarus Verilog 11 or newer (`bash scripts/check_env.sh` check
 bash scripts/rtl_sim.sh            # build the firmware, simulate chip + FPGA emulator
 WAVES=1 bash scripts/rtl_sim.sh    # also keep build/sim/serv_soc.vcd for GTKWave
 bash scripts/rtl_sim.sh ctest      # same, running the C test program sw/c/ctest.c
+bash scripts/run_tests.sh          # every test (self-test, sw/tests/*.S, C test) + summary
 ```
 
 A passing run ends with
@@ -41,8 +42,8 @@ rtl/            chip RTL (files.f lists the sources, top module serv_soc)
 tb/             testbench: chip + FPGA memory emulator + self-test checks
 fpga/           spi_mem_emu.v, FPGA model of the instruction ROM and data RAM
 sw/             rv32e_asm.py assembler, selftest/selftest.S self-test program,
-                c/ C programs (see sw/c/README.md)
-scripts/        check_env.sh, build_fw.sh, build_c.sh, rtl_sim.sh
+                tests/ extra assembly tests, c/ C programs
+scripts/        check_env.sh, run_tests.sh, rtl_sim.sh, build_fw.sh, build_c.sh
 doc/            GETTING_STARTED.md, ARCHITECTURE.md, drawio/ (editable block diagrams), images/
 ```
 

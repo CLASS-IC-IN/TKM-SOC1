@@ -12,7 +12,7 @@ should see. No hardware is needed.
 5. Look at the waveforms
 6. Run a C program
 7. Write your own C program
-8. Change the assembly self-test
+8. Add an assembly test
 9. Change the RTL
 10. Send your change (pull request)
 11. Troubleshooting
@@ -209,9 +209,19 @@ Keep these limits in mind (details in `sw/c/README.md`):
   RUN + PASS and keep toggling the heartbeat, as above. A program that never does this (like
   `blink.c`) runs until the 300 ms timeout and is reported as `*** FAIL: timeout`.
 
-## 8. Change the assembly self-test
+## 8. Add an assembly test
 
-`sw/selftest/selftest.S` is assembled by the project's own assembler, `sw/rv32e_asm.py`, so it
+Extra tests go in `sw/tests/`, one file per test:
+
+```
+cp sw/tests/example.S sw/tests/my_test.S     # start from the template
+bash scripts/rtl_sim.sh my_test              # must end with *** PASS
+bash scripts/run_tests.sh                    # all tests, with a summary
+```
+
+`sw/tests/README.md` describes how a test must report its result. Commit only the `.S` file.
+
+The main CPU test, `sw/selftest/selftest.S`, is assembled by the project's own assembler, `sw/rv32e_asm.py`, so it
 needs no RISC-V toolchain. Rules:
 
 * Only RV32I instructions and registers `x0`–`x15` (RV32E). The assembler rejects `x16`–`x31`.
@@ -219,15 +229,16 @@ needs no RISC-V toolchain. Rules:
   jumps to `fail` when a check fails. Copy an existing test block as a template.
 * Supported pseudo-instructions: `li la mv nop j jr ret call beqz bnez not neg seqz`.
 
-Run `bash scripts/rtl_sim.sh` after every change. `sw/selftest/selftest.lst` shows the
-address and encoding of each instruction.
+Run `bash scripts/rtl_sim.sh` after every change. `sw/selftest/selftest.lst` (and
+`build/tests/<name>_sim.lst` for `sw/tests/`) shows the address and encoding of each
+instruction.
 
 ## 9. Change the RTL
 
 * The RTL is in `rtl/`, and `rtl/files.f` lists every source file in compile order. If you
   add a file, add it there; the simulation and CI read only that list.
 * Keep the RTL synthesizable Verilog-2005 (no SystemVerilog in `rtl/`).
-* Run both simulations: `bash scripts/rtl_sim.sh` and `bash scripts/rtl_sim.sh ctest`.
+* Run all tests: `bash scripts/run_tests.sh`.
 * If you change pins, the memory map or the SPI protocol, also update `doc/ARCHITECTURE.md`
   and the diagrams in `doc/drawio/` (see `doc/drawio/README.md`).
 
@@ -245,7 +256,7 @@ reviewed by the maintainer.
    ```
    git switch -c fix/describe-your-change
    ```
-3. **Edit, then test**: `bash scripts/rtl_sim.sh` (and `ctest` if you touched C code).
+3. **Edit, then test**: `bash scripts/run_tests.sh` must show PASS for every test.
 4. **Commit only source files.** Never commit `build/` outputs, `.hex` files or anything from
    a foundry PDK. `.gitignore` already skips build outputs.
    ```
@@ -255,8 +266,17 @@ reviewed by the maintainer.
    git push -u origin fix/describe-your-change
    ```
 5. **Open the pull request**: GitHub shows a *Compare & pull request* button on your fork.
-   Fill in the template: what you changed, and how you tested it.
-6. **CI runs** both simulations. For a first contribution, the maintainer has to approve the
+   Fill in the template in detail. It is required, and the `pr-description` check fails
+   until it is done:
+   * **What does this change?** What the change does and why, e.g. *"Adds
+     `sw/tests/gpio_readback.S`, which writes the GPIO direction register and reads it back.
+     The self-test never reads a GPIO register."*
+   * **How was it tested?** The commands and the result, e.g. *"`bash scripts/run_tests.sh`:
+     all PASS"*.
+
+   If the check fails, edit the description (the *…* menu on its box > *Edit*); the check
+   runs again by itself.
+6. **CI runs** all tests and rejects PDK files and generated files (`.hex`, `.bin`, ...). For a first contribution, the maintainer has to approve the
    CI run first. Fix anything it reports by pushing more commits to the same branch.
 7. The maintainer reviews it and merges it into `main`.
 
@@ -276,6 +296,9 @@ More rules: [CONTRIBUTING.md](../CONTRIBUTING.md).
 | `elf2hex: program needs N bytes of ROM, only 4096 available` | The program is too big. Use `-Os`-friendly code, fewer large constant tables, or a larger ROM (`link.ld`, `ROM_AW` in the FPGA emulator). |
 | `*** FAIL: RAM signature bad0000N` | Test *N* failed. Find test *N* in the program; use WAVES=1 to inspect it. |
 | `*** FAIL: timeout` | The program never reported PASS: it crashed, looped, or is very slow. Check the last `test N started` line. Allow longer with `TIMEOUT_US=1000000 bash scripts/rtl_sim.sh ...`. |
+| `rtl_sim: no program 'x'` | There is no `sw/tests/x.S` or `sw/c/x.c`; check the name (without extension). |
+| `pr-description` check failed on your PR | The description's "What does this change?" or "How was it tested?" section is empty. Edit the description. |
+| CI: `Generated files must not be committed` | Remove them: `git rm --cached <file>`, commit, push. Commit the `.S`/`.c` source instead. |
 | `Permission denied` running a script | Run scripts with `bash scripts/<name>.sh`, as in this guide. |
 
 Still stuck? Open an issue on GitHub with the command you ran, the full output and your
@@ -285,9 +308,10 @@ operating system.
 
 ```
 bash scripts/check_env.sh            # are all tools installed?
+bash scripts/run_tests.sh            # ALL tests on the chip RTL, with a summary
 bash scripts/rtl_sim.sh              # assembly self-test on the chip RTL
 bash scripts/rtl_sim.sh ctest        # C test program on the chip RTL
-bash scripts/rtl_sim.sh <name>       # your own sw/c/<name>.c
+bash scripts/rtl_sim.sh <name>       # sw/tests/<name>.S, or else sw/c/<name>.c
 WAVES=1 bash scripts/rtl_sim.sh      # keep build/sim/serv_soc.vcd for GTKWave
 bash scripts/build_c.sh <name>       # build sw/c/<name>.c → build/c/<name>.hex/.bin
 bash scripts/build_fw.sh             # assemble the self-test → sw/selftest/*.hex/.bin
