@@ -16,3 +16,9 @@ jobs:
           if [ -n "$bad" ]; then echo "PDK / layout files are not allowed in this repository:"; echo "$bad"; exit 1; fi
       - name: RTL self-test simulation
         run: bash scripts/rtl_sim.sh
+      - name: Install RISC-V C toolchain (clang + lld)
+        run: sudo apt-get install -y clang lld
+      - name: C program simulation
+        run: |
+          bash scripts/build_c.sh blink
+          bash scripts/rtl_sim.sh ctest

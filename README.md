@@ -13,16 +13,22 @@ chip's SPI memory port, drives the clock and reset, and watches the GPIO pins.
 * 11 unidirectional signal pins, single 5 V supply
 * FPGA memory emulator (`fpga/spi_mem_emu.v`), also used as the memory model in simulation
 * Self-test firmware and a small RV32E assembler (no RISC-V toolchain needed)
+* C programs: start-up code, linker script and runtime in `sw/c/` (needs clang + lld or RISC-V GCC)
 
 Full description: [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md).
 
 ## Quick start
 
-Needs Python 3 and Icarus Verilog 11 or newer.
+New here? Follow **[doc/GETTING_STARTED.md](doc/GETTING_STARTED.md)**: tool installation
+(Linux, Windows/WSL, macOS), running the simulation, waveforms, writing C programs and
+sending a pull request, step by step.
+
+Needs Python 3 and Icarus Verilog 11 or newer (`bash scripts/check_env.sh` checks).
 
 ```
 bash scripts/rtl_sim.sh            # build the firmware, simulate chip + FPGA emulator
 WAVES=1 bash scripts/rtl_sim.sh    # also keep build/sim/serv_soc.vcd for GTKWave
+bash scripts/rtl_sim.sh ctest      # same, running the C test program sw/c/ctest.c
 ```
 
 A passing run ends with
@@ -34,9 +40,10 @@ A passing run ends with
 rtl/            chip RTL (files.f lists the sources, top module serv_soc)
 tb/             testbench: chip + FPGA memory emulator + self-test checks
 fpga/           spi_mem_emu.v, FPGA model of the instruction ROM and data RAM
-sw/             rv32e_asm.py assembler, selftest/selftest.S self-test program
-scripts/        build_fw.sh, rtl_sim.sh
-doc/            ARCHITECTURE.md, drawio/ (editable block diagrams), images/
+sw/             rv32e_asm.py assembler, selftest/selftest.S self-test program,
+                c/ C programs (see sw/c/README.md)
+scripts/        check_env.sh, build_fw.sh, build_c.sh, rtl_sim.sh
+doc/            GETTING_STARTED.md, ARCHITECTURE.md, drawio/ (editable block diagrams), images/
 ```
 
 ## Physical implementation
