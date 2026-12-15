@@ -15,11 +15,16 @@
 //
 // Host port: the FPGA loads the ROM (and may preload/inspect the RAM) while it holds
 // the chip in reset.
+//
+// Optional switch word: with SW_ADDR >= 0, chip reads of the 2 RAM bytes at SW_ADDR
+// (even) return sw_word (little endian) instead of RAM. Used by the Boolean board to
+// hand its slide switches to the firmware. Off by default; leave sw_word unconnected.
 // ---------------------------------------------------------------------------------------
 module spi_mem_emu #(
     parameter ROM_AW   = 12,          // ROM size = 2**ROM_AW bytes (4 KB)
     parameter RAM_AW   = 12,          // RAM size = 2**RAM_AW bytes (4 KB)
-    parameter ROM_INIT = ""           // optional $readmemh file (1 byte per line)
+    parameter ROM_INIT = "",          // optional $readmemh file (1 byte per line)
+    parameter SW_ADDR  = -1           // RAM byte address of the switch word, -1 = none
 ) (
     input  wire              clk_sys,
     input  wire              rst_sys,
@@ -38,7 +43,9 @@ module spi_mem_emu #(
     output reg  [7:0]        host_ram_rdata,
     // status (for LEDs / logic analyser)
     output reg  [31:0]       n_reads,
-    output reg  [31:0]       n_writes
+    output reg  [31:0]       n_writes,
+    // optional switch word (SW_ADDR)
+    input  wire [15:0]       sw_word
 );
     reg [7:0] rom [0:(1<<ROM_AW)-1];
     reg [7:0] ram [0:(1<<RAM_AW)-1];
@@ -74,7 +81,12 @@ module spi_mem_emu #(
     reg         data_phase;
     wire [7:0]  cmd = hdr[31:24];
 
-    wire [7:0] rd_byte = sel_flash ? rom[addr[ROM_AW-1:0]] : ram[addr[RAM_AW-1:0]];
+    localparam              SW_EN = (SW_ADDR >= 0);
+    localparam [RAM_AW-1:0] SW_A  = SW_EN ? SW_ADDR : 0;
+    wire       sw_hit  = SW_EN && (addr[RAM_AW-1:1] == SW_A[RAM_AW-1:1]);
+    wire [7:0] ram_rd  = sw_hit ? (addr[0] ? sw_word[15:8] : sw_word[7:0])
+                                : ram[addr[RAM_AW-1:0]];
+    wire [7:0] rd_byte = sel_flash ? rom[addr[ROM_AW-1:0]] : ram_rd;
 
     always @(posedge clk_sys) begin
         if (rst_sys || !selected) begin

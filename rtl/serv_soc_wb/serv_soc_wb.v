@@ -4,6 +4,7 @@
 //   - no timer / interrupts (timer IRQ tied low; with_csr=0 at the top level)
 //   - SPI memory controller with 2 chip selects: ce[0] = flash/IMEM, ce[1] = RAM/DMEM
 //   - 8-bit GPIO block, 4 outputs bonded out at the top level
+//   - IR obstacle sensor input (wb_ir), 1 input pin
 // Memory map: see wb_intercon.v.
 // ---------------------------------------------------------------------------------------
 module serv_soc_wb #(
@@ -38,7 +39,9 @@ module serv_soc_wb #(
 
 	input  wire [7:0] gpio0_i,
 	output wire [7:0] gpio0_o,
-	output wire [7:0] gpio0_dir_o
+	output wire [7:0] gpio0_dir_o,
+
+	input  wire       ir_i          // [TKM-SOC1] IR obstacle sensor OUT pin (async)
 	);
 
 	wire wb_clk;
@@ -105,6 +108,22 @@ module serv_soc_wb #(
 		.wb_rst		(wb_rst)
 	);
 	assign wb_gpio0_rdt[31:8] = 24'h000000;
+
+	// [TKM-SOC1] IR obstacle sensor, 0x9200_0000 (registers: see wb_ir.v)
+	wb_ir ir0 (
+		.wb_clk   (wb_clk),
+		.wb_rst   (wb_rst),
+		.wb_adr_i (wb_ir0_adr[3:2]),
+		.wb_dat_i (wb_ir0_dat),
+		.wb_we_i  (wb_ir0_we),
+		.wb_cyc_i (wb_ir0_cyc),
+		.wb_stb_i (wb_ir0_stb),
+		.wb_dat_o (wb_ir0_rdt),
+		.wb_ack_o (wb_ir0_ack),
+		.wb_err_o (wb_ir0_err),
+		.wb_rty_o (wb_ir0_rty),
+		.ir_i     (ir_i)
+	);
 
 	servile_rf #(
 	.width(width),

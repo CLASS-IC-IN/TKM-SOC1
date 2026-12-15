@@ -1,7 +1,8 @@
 // [TKM-SOC1] Wishbone interconnect: one master (SERV via servile arbiter),
-// two slaves (QSPI memory, GPIO). Memory map:
+// three slaves (QSPI memory, GPIO, IR sensor). Memory map:
 //   QSPI  0x0000_0000 - 0x01FF_FFFF  (flash = IMEM, RAM = DMEM at 0x0100_0000)
 //   GPIO  0x9100_0000 - 0x9100_001F
+//   IR    0x9200_0000 - 0x9200_000F  (wb_ir: obstacle sensor)
 `default_nettype none
 module wb_intercon
    (input  wire        wb_clk_i,
@@ -41,12 +42,24 @@ module wb_intercon
     input  wire [31:0] wb_gpio0_rdt_i,
     input  wire        wb_gpio0_ack_i,
     input  wire        wb_gpio0_err_i,
-    input  wire        wb_gpio0_rty_i);
+    input  wire        wb_gpio0_rty_i,
+    output wire [31:0] wb_ir0_adr_o,
+    output wire [31:0] wb_ir0_dat_o,
+    output wire  [3:0] wb_ir0_sel_o,
+    output wire        wb_ir0_we_o,
+    output wire        wb_ir0_cyc_o,
+    output wire        wb_ir0_stb_o,
+    output wire  [2:0] wb_ir0_cti_o,
+    output wire  [1:0] wb_ir0_bte_o,
+    input  wire [31:0] wb_ir0_rdt_i,
+    input  wire        wb_ir0_ack_i,
+    input  wire        wb_ir0_err_i,
+    input  wire        wb_ir0_rty_i);
 
 wb_mux
-  #(.num_devices (2),
-    .MATCH_ADDR  ({32'h00000000, 32'h91000000}),
-    .MATCH_MASK  ({32'hfe000000, 32'hffffffe0}))
+  #(.num_devices (3),
+    .MATCH_ADDR  ({32'h00000000, 32'h91000000, 32'h92000000}),
+    .MATCH_MASK  ({32'hfe000000, 32'hffffffe0, 32'hfffffff0}))
  wb_mux_serv
    (.wb_clk_i  (wb_clk_i),
     .wb_rst_i  (wb_rst_i),
@@ -62,16 +75,16 @@ wb_mux
     .wbm_ack_o (wb_serv_ack_o),
     .wbm_err_o (wb_serv_err_o),
     .wbm_rty_o (wb_serv_rty_o),
-    .wbs_adr_o ({wb_qqspi0_adr_o, wb_gpio0_adr_o}),
-    .wbs_dat_o ({wb_qqspi0_dat_o, wb_gpio0_dat_o}),
-    .wbs_sel_o ({wb_qqspi0_sel_o, wb_gpio0_sel_o}),
-    .wbs_we_o  ({wb_qqspi0_we_o,  wb_gpio0_we_o}),
-    .wbs_cyc_o ({wb_qqspi0_cyc_o, wb_gpio0_cyc_o}),
-    .wbs_stb_o ({wb_qqspi0_stb_o, wb_gpio0_stb_o}),
-    .wbs_cti_o ({wb_qqspi0_cti_o, wb_gpio0_cti_o}),
-    .wbs_bte_o ({wb_qqspi0_bte_o, wb_gpio0_bte_o}),
-    .wbs_dat_i ({wb_qqspi0_rdt_i, wb_gpio0_rdt_i}),
-    .wbs_ack_i ({wb_qqspi0_ack_i, wb_gpio0_ack_i}),
-    .wbs_err_i ({wb_qqspi0_err_i, wb_gpio0_err_i}),
-    .wbs_rty_i ({wb_qqspi0_rty_i, wb_gpio0_rty_i}));
+    .wbs_adr_o ({wb_qqspi0_adr_o, wb_gpio0_adr_o, wb_ir0_adr_o}),
+    .wbs_dat_o ({wb_qqspi0_dat_o, wb_gpio0_dat_o, wb_ir0_dat_o}),
+    .wbs_sel_o ({wb_qqspi0_sel_o, wb_gpio0_sel_o, wb_ir0_sel_o}),
+    .wbs_we_o  ({wb_qqspi0_we_o, wb_gpio0_we_o, wb_ir0_we_o}),
+    .wbs_cyc_o ({wb_qqspi0_cyc_o, wb_gpio0_cyc_o, wb_ir0_cyc_o}),
+    .wbs_stb_o ({wb_qqspi0_stb_o, wb_gpio0_stb_o, wb_ir0_stb_o}),
+    .wbs_cti_o ({wb_qqspi0_cti_o, wb_gpio0_cti_o, wb_ir0_cti_o}),
+    .wbs_bte_o ({wb_qqspi0_bte_o, wb_gpio0_bte_o, wb_ir0_bte_o}),
+    .wbs_dat_i ({wb_qqspi0_rdt_i, wb_gpio0_rdt_i, wb_ir0_rdt_i}),
+    .wbs_ack_i ({wb_qqspi0_ack_i, wb_gpio0_ack_i, wb_ir0_ack_i}),
+    .wbs_err_i ({wb_qqspi0_err_i, wb_gpio0_err_i, wb_ir0_err_i}),
+    .wbs_rty_i ({wb_qqspi0_rty_i, wb_gpio0_rty_i, wb_ir0_rty_i}));
 endmodule

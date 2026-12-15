@@ -1,4 +1,5 @@
 gpio/gpio.v
+wb_ir/wb_ir.v
 serv/serv_aligner.v
 serv/serv_alu.v
 serv/serv_bufreg.v

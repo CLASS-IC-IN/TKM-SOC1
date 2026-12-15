@@ -15,22 +15,22 @@
 
 module gpio
        (
-	input			wb_clk,
-	input			wb_rst,
+	input wire			wb_clk,
+	input wire			wb_rst,
 
-	input			wb_adr_i,
-	input		[7:0] 	wb_dat_i,
-	input			wb_we_i,
-	input			wb_cyc_i,
-	input			wb_stb_i,
-	input		[2:0] 	wb_cti_i,
-	input		[1:0]	wb_bte_i,
+	input wire			wb_adr_i,
+	input wire		[7:0] 	wb_dat_i,
+	input wire			wb_we_i,
+	input wire			wb_cyc_i,
+	input wire			wb_stb_i,
+	input wire		[2:0] 	wb_cti_i,
+	input wire		[1:0]	wb_bte_i,
 	output reg	[7:0]	wb_dat_o,
 	output reg		wb_ack_o,
-	output			wb_err_o,
-	output			wb_rty_o,
+	output wire			wb_err_o,
+	output wire			wb_rty_o,
 
-	input		[7:0]	gpio_i,
+	input wire		[7:0]	gpio_i,
 	output reg	[7:0]	gpio_o,
 	output reg	[7:0]	gpio_dir_o
 );
