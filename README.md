@@ -31,7 +31,12 @@ bash scripts/rtl_sim.sh            # build the firmware, simulate chip + FPGA em
 WAVES=1 bash scripts/rtl_sim.sh    # also keep build/sim/serv_soc.vcd for GTKWave
 bash scripts/rtl_sim.sh ctest      # same, running the C test program sw/c/ctest.c
 bash scripts/run_tests.sh          # every test (self-test, sw/tests/*.S, C test) + summary
+bash scripts/two_board_sim.sh      # two-board bring-up: chip on Arty A7, host on Boolean
 ```
+
+On hardware the chip can run on its own FPGA board: [doc/TWO_BOARD.md](doc/TWO_BOARD.md)
+puts the chip on a Digilent Arty A7 and the memory, clock/reset, IR sensor and UART on a
+Real Digital Boolean board, with wiring tables.
 
 A passing run ends with
 `*** PASS: self-test passed ..., signature 600dc0de`.
@@ -41,7 +46,7 @@ A passing run ends with
 ```
 rtl/            chip RTL (files.f lists the sources, top module serv_soc)
 tb/             testbench: chip + FPGA memory emulator + self-test checks
-fpga/           spi_mem_emu.v, FPGA model of the instruction ROM and data RAM
+fpga/           spi_mem_emu.v (ROM/RAM model); Arty A7 + Boolean two-board tops and XDCs
 sw/             rv32e_asm.py assembler, selftest/selftest.S self-test program,
                 tests/ extra assembly tests, c/ C programs
 scripts/        check_env.sh, run_tests.sh, rtl_sim.sh, build_fw.sh, build_c.sh

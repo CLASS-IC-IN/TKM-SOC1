@@ -10,6 +10,11 @@
 #                bit2 FAIL                             bit3 RUN (set at start)
 # RAM signature: RAM[0] = 0x600DC0DE on pass, 0xBAD000nn on fail (nn = failing test)
 #                RAM[4] = number of the last test started
+# Test select:   RAM[12] (16 bits, read-only, served by the FPGA) bit n-1 = run test n.
+#                0 = run all tests (also what plain RAM gives in simulation).
+#                On the Boolean board these are switches SW2..SW11 = tests 1..10.
+#                Bit 10 = fault injection (Boolean SW12): every selected test corrupts its
+#                own result before checking it, so the first selected test must FAIL.
 # ------------------------------------------------------------------------------------
 .equ GPIO,  0x91000000
 .equ RAM,   0x01000000
@@ -23,24 +28,39 @@ _start:
     li   s1, RAM                # s1 = RAM base
     li   t0, RUN
     sw   t0, 0(a5)              # GPIO = RUN
+    lhu  gp, 12(s1)             # gp = test-select mask (bit n-1 = test n), bit 10 = fault
+    srli tp, gp, 10
+    andi tp, tp, 1              # tp = 1: inject a fault into every selected test
+    andi gp, gp, 0x3FF
+    bnez gp, have_mask
+    li   gp, 0x3FF              # none selected -> all ten tests
+have_mask:
 
 # ---- test 1: x0 is hard-wired to zero, addi with negative immediate -----------------
+test1:
     li   a4, 1
+    andi t0, gp, 1
+    beqz t0, test2       # switch off: skip
     sw   a4, 4(s1)
     addi x0, x0, 5
     bnez x0, fail
     li   t0, 5
     addi t1, t0, -7
     li   t2, -2
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t2, fail
 
 # ---- test 2: add / sub ---------------------------------------------------------------
+test2:
     li   a4, 2
+    andi t0, gp, 2
+    beqz t0, test3       # switch off: skip
     sw   a4, 4(s1)
     li   t0, 0x12345678
     li   a0, 0x11111111
     add  t1, t0, a0
     li   t2, 0x23456789
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t2, fail
     sub  t1, t0, a0
     li   t2, 0x01234567
@@ -50,12 +70,16 @@ _start:
     bne  t1, t2, fail
 
 # ---- test 3: logic ops ---------------------------------------------------------------
+test3:
     li   a4, 3
+    andi t0, gp, 4
+    beqz t0, test4       # switch off: skip
     sw   a4, 4(s1)
     li   t0, 0xF0F0F0F0
     li   a0, 0x0FF00FF0
     and  t1, t0, a0
     li   t2, 0x00F000F0
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t2, fail
     or   t1, t0, a0
     li   t2, 0xFFF0FFF0
@@ -74,11 +98,15 @@ _start:
     bne  t1, t2, fail
 
 # ---- test 4: shifts ------------------------------------------------------------------
+test4:
     li   a4, 4
+    andi t0, gp, 8
+    beqz t0, test5       # switch off: skip
     sw   a4, 4(s1)
     li   t0, 0x80000001
     slli t1, t0, 4
     li   t2, 0x00000010
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t2, fail
     srli t1, t0, 4
     li   t2, 0x08000000
@@ -98,12 +126,16 @@ _start:
     bne  t1, t2, fail
 
 # ---- test 5: set-less-than -----------------------------------------------------------
+test5:
     li   a4, 5
+    andi t0, gp, 16
+    beqz t0, test6       # switch off: skip
     sw   a4, 4(s1)
     li   t0, -5
     li   a0, 3
     slt  t1, t0, a0             # -5 < 3 signed   -> 1
     li   t2, 1
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t2, fail
     sltu t1, t0, a0             # big < 3 unsigned -> 0
     bnez t1, fail
@@ -114,10 +146,14 @@ _start:
     bnez t1, fail
 
 # ---- test 6: lui / auipc -------------------------------------------------------------
+test6:
     li   a4, 6
+    andi t0, gp, 32
+    beqz t0, test7       # switch off: skip
     sw   a4, 4(s1)
     lui  t1, 0xABCDE
     li   t2, 0xABCDE000
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t2, fail
 here:
     auipc t1, 0
@@ -129,7 +165,10 @@ here2:
     bne  t1, t2, fail
 
 # ---- test 7: all six branch types, taken and not taken -------------------------------
+test7:
     li   a4, 7
+    andi t0, gp, 64
+    beqz t0, test8       # switch off: skip
     sw   a4, 4(s1)
     li   t0, -1
     li   a0, 1
@@ -139,6 +178,7 @@ here2:
     bge  t0, a0, fail           # -1 >= 1 signed: no
     bltu t0, a0, fail           # 0xFFFFFFFF < 1 unsigned: no
     bgeu a0, t0, fail           # 1 >= 0xFFFFFFFF unsigned: no
+    bnez tp, fail               # fault injection: a branch taken that should not be
     li   t1, 0
     beq  t0, t0, b1
     j    fail
@@ -155,11 +195,15 @@ b5: bne  t0, a0, b6
 b6:
 
 # ---- test 8: jal / jalr (call + return through the stack) ----------------------------
+test8:
     li   a4, 8
+    andi t0, gp, 128
+    beqz t0, test9       # switch off: skip
     sw   a4, 4(s1)
     li   a0, 20
     call times3                 # a0 = 60
     li   t2, 60
+    xor  a0, a0, tp             # fault injection (tp = 1)
     bne  a0, t2, fail
     la   t0, times3
     li   a0, 7
@@ -168,11 +212,15 @@ b6:
     bne  a0, t2, fail
 
 # ---- test 9: loads / stores of all widths, sign extension ----------------------------
+test9:
     li   a4, 9
+    andi t0, gp, 256
+    beqz t0, test10       # switch off: skip
     sw   a4, 4(s1)
     li   t0, 0x8899AABB
     sw   t0, 16(s1)
     lw   t1, 16(s1)
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t0, fail
     lb   t1, 16(s1)             # 0xBB -> sign-extended
     li   t2, 0xFFFFFFBB
@@ -195,7 +243,10 @@ b6:
     bne  t1, t2, fail
 
 # ---- test 10: loops + memory: Fibonacci table in RAM, fib(15) = 610 ------------------
+test10:
     li   a4, 10
+    andi t0, gp, 512
+    beqz t0, test11       # switch off: skip
     sw   a4, 4(s1)
     addi t0, s1, 32             # t0 -> fib table
     li   a0, 0
@@ -213,9 +264,11 @@ fib_loop:
     bnez a1, fib_loop
     lw   t1, 4(t0)              # last stored term = fib(15)
     li   t2, 610
+    xor  t1, t1, tp             # fault injection (tp = 1)
     bne  t1, t2, fail
 
-# ---- all tests passed ---------------------------------------------------------------
+# ---- all selected tests passed ------------------------------------------------------
+test11:
 pass:
     li   t0, 0x600DC0DE
     sw   t0, 0(s1)
