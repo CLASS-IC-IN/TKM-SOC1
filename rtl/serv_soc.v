@@ -3,13 +3,14 @@
 // serv_soc - TKM-SOC1 chip top (SERV RV32E SoC).
 // (Core cell name in the flow is serv_soc; the chip top cell is TKM_SOC1.)
 //
-// Pins (11 signals, all unidirectional):
+// Pins (12 signals, all unidirectional):
 //   clk, rst_n           in   clock / active-low reset (both driven by the bring-up FPGA)
 //   sclk, mosi           out  SPI mode 0 memory port (QUAD_MODE=0 in wb_qqspi)
 //   miso                 in
 //   cs_flash             out  chip select: instruction memory (0x0000_0000), FPGA emulates ROM
 //   cs_ram               out  chip select: data memory (0x0100_0000), FPGA emulates RAM
 //   gpio_o[3:0]          out  GPIO 0x9100_0000 bits [3:0] (LED / PASS / FAIL / heartbeat)
+//   ir_i                 in   IR obstacle sensor OUT (0x9200_0000, wb_ir; low = object)
 // ---------------------------------------------------------------------------------------
 module serv_soc (
     input  wire       clk,
@@ -19,7 +20,8 @@ module serv_soc (
     input  wire       miso,
     output wire       cs_flash,
     output wire       cs_ram,
-    output wire [3:0] gpio_o
+    output wire [3:0] gpio_o,
+    input  wire       ir_i
 );
     // 2-flop reset synchroniser (async assert, sync release) - same as the TT top
     reg [1:0] rst_sync;
@@ -65,7 +67,8 @@ module serv_soc (
         .ce             (ce),
         .gpio0_i        (8'h00),
         .gpio0_o        (gpio0_o),
-        .gpio0_dir_o    ()
+        .gpio0_dir_o    (),
+        .ir_i           (ir_i)
     );
 
     assign mosi     = sio0_o;

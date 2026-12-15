@@ -5,6 +5,7 @@
  *   0x0000_0000  instruction memory (ROM, cs_flash), code + constants
  *   0x0100_0000  data memory (RAM, cs_ram); the first 64 bytes are the result mailbox
  *   0x9100_0000  GPIO output register
+ *   0x9200_0000  IR obstacle sensor (rtl/wb_ir/wb_ir.v)
  * Both memories are served by the bring-up FPGA (fpga/spi_mem_emu.v).
  */
 #ifndef TKM_H
@@ -22,6 +23,7 @@ int   memcmp(const void *a, const void *b, size_t n);
 #define TKM_ROM_BASE   0x00000000u
 #define TKM_RAM_BASE   0x01000000u
 #define TKM_GPIO_BASE  0x91000000u
+#define TKM_IR_BASE    0x92000000u
 
 /* GPIO output register: gpio_o[3:0] are the chip pins */
 #define TKM_GPIO       (*(volatile uint32_t *)TKM_GPIO_BASE)
@@ -29,6 +31,16 @@ int   memcmp(const void *a, const void *b, size_t n);
 #define GPIO_PASS      0x2u   /* test passed             */
 #define GPIO_FAIL      0x4u   /* test failed             */
 #define GPIO_RUN       0x8u   /* firmware is running     */
+
+/* IR obstacle sensor (word accesses only) */
+#define TKM_IR_STATUS   (*(volatile uint32_t *)(TKM_IR_BASE + 0x0))  /* R / W1C */
+#define TKM_IR_COUNT    (*(volatile uint32_t *)(TKM_IR_BASE + 0x4))  /* write: clear */
+#define TKM_IR_CTRL     (*(volatile uint32_t *)(TKM_IR_BASE + 0x8))
+#define TKM_IR_DEBOUNCE (*(volatile uint32_t *)(TKM_IR_BASE + 0xC))  /* chip clocks */
+#define IR_RAW          0x1u   /* STATUS: synchronised pin level           */
+#define IR_DETECT       0x2u   /* STATUS: object present (debounced)       */
+#define IR_EVENT        0x4u   /* STATUS: new object seen; write 1 to clear */
+#define IR_ACTIVE_LOW   0x1u   /* CTRL: pin low = object (reset value)      */
 
 /* Result mailbox in RAM, read by the testbench and by the FPGA host port.
  * The linker script keeps program data out of RAM[0x00..0x3F]. */

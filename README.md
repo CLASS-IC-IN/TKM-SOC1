@@ -10,7 +10,8 @@ chip's SPI memory port, drives the clock and reset, and watches the GPIO pins.
 * SERV RV32E core (bit-serial), 15 × 32-bit register file
 * Wishbone bus, SPI memory controller with two chip selects (instruction / data memory)
 * 4-bit GPIO for RUN / PASS / FAIL / heartbeat
-* 11 unidirectional signal pins, single 5 V supply
+* IR obstacle sensor input (`wb_ir`, 0x9200_0000) with debounce, event flag and counter
+* 12 unidirectional signal pins, single 5 V supply
 * FPGA memory emulator (`fpga/spi_mem_emu.v`), also used as the memory model in simulation
 * Self-test firmware and a small RV32E assembler (no RISC-V toolchain needed)
 * C programs: start-up code, linker script and runtime in `sw/c/` (needs clang + lld or RISC-V GCC)

@@ -24,16 +24,36 @@ module serv_soc_tb;
     wire sclk, mosi, miso, cs_flash, cs_ram;
     wire [3:0] gpio_o;
 
+    // IR obstacle sensor model (FC-51 type, OUT low = object present). From 1.5 ms on, an
+    // object passes every 1 ms and stays 300 us; each edge bounces three times (1 us
+    // glitches), so only a debounced input counts exactly one object per pass.
+    reg ir = 1'b1;
+    task ir_edge(input level);
+        begin
+            repeat (3) begin ir = level; #1000; ir = ~level; #1000; end
+            ir = level;
+        end
+    endtask
+    initial begin
+        #1_500_000;
+        forever begin
+            ir_edge(1'b0); #300_000;
+            ir_edge(1'b1); #700_000;
+        end
+    end
+
     serv_soc uut (
         .clk(clk), .rst_n(rst_n),
         .sclk(sclk), .mosi(mosi), .miso(miso),
         .cs_flash(cs_flash), .cs_ram(cs_ram),
-        .gpio_o(gpio_o)
+        .gpio_o(gpio_o),
+        .ir_i(ir)
     );
 
     wire [7:0]  rom_rd, ram_rd;
     wire [31:0] n_reads, n_writes;
-    spi_mem_emu #(.ROM_AW(12), .RAM_AW(12), .ROM_INIT(`FW)) mem (
+    spi_mem_emu #(.ROM_AW(12), .RAM_AW(12), .ROM_INIT(`FW)) mem 
+    (
         .clk_sys(clk_sys), .rst_sys(rst_sys),
         .sclk(sclk), .mosi(mosi), .miso(miso),
         .cs_flash_n(cs_flash), .cs_ram_n(cs_ram),

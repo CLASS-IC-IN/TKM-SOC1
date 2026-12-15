@@ -17,9 +17,9 @@ to edit.
 
 | Block | Role |
 |---|---|
-| **TKM-SOC1 chip** | SERV RV32E SoC, 11 signal pins, 5 V |
+| **TKM-SOC1 chip** | SERV RV32E SoC, 12 signal pins, 5 V |
 | **FPGA** | `spi_mem_emu` (ROM + RAM over SPI), clock/reset generator, GPIO monitor, host loader |
-| **Level translators** | 5 V ↔ 3.3 V, unidirectional: 3 signals into the chip, 8 out of it |
+| **Level translators** | 5 V ↔ 3.3 V, unidirectional: 3 signals into the chip, 8 out of it (the IR sensor drives `ir_i` directly) |
 | **Host PC** | assembles firmware, loads it into the FPGA ROM, reads PASS/FAIL and the RAM signature |
 
 Bring-up sequence: FPGA holds `rst_n` low → host writes the program into the ROM →
@@ -37,22 +37,25 @@ to RAM.
 * **Register file** (`serv_rf_ram`): x1..x15 × 32 bit = 480 flip-flops without reset,
   accessed 2 bits per cycle through `serv_rf_ram_if`. x0 is not stored (reads return 0).
 * **servile_arbiter** merges the instruction and data buses into one Wishbone master.
-* **wb_mux** decodes two slaves (memory map below).
+* **wb_mux** decodes three slaves (memory map below).
 * **wb_qqspi / qqspi**: memory controller, single-bit SPI (`QUAD_MODE = 0`); `adr[24]`
   selects the chip select.
 * **gpio**: 8-bit data and direction registers; data bits [3:0] are bonded out.
+* **wb_ir**: IR obstacle sensor input (FC-51 / TCRT5000 module) at 0x9200_0000: 2-flop
+  synchroniser, programmable debounce, polarity, sticky event flag and 16-bit object counter
+  (registers in `rtl/wb_ir/wb_ir.v`, test `sw/tests/ir.S`, board demo `sw/demo/ir_demo.S`).
 * **Reset synchroniser**: 2 flip-flops, asynchronous assert, synchronous release.
 
 ### Design choices
 
 | Feature | Choice | Reason |
 |---|---|---|
-| Peripherals | SPI memory controller + 4-bit GPIO | all a self-test needs to report PASS/FAIL |
+| Peripherals | SPI memory controller + 4-bit GPIO + IR sensor input | PASS/FAIL reporting, plus one real sensor to demonstrate I/O |
 | Core options | RV32E base ISA, no CSRs / interrupts / C / M | enough to prove the CPU; 15-register file |
 | Register file | flip-flops without reset | smaller cells; software initialises registers before use |
-| Bus | 2-slave Wishbone mux, 2 chip selects | instruction memory (`cs_flash`) and data memory (`cs_ram`) on one SPI port |
+| Bus | 3-slave Wishbone mux, 2 chip selects | instruction memory (`cs_flash`) and data memory (`cs_ram`) on one SPI port |
 | Memory port | single-bit SPI | no bidirectional pads; easy to emulate on an FPGA |
-| Pins | 11 unidirectional signals | simple level translation at bring-up |
+| Pins | 12 unidirectional signals | simple level translation at bring-up |
 
 ### SERV core
 
@@ -70,6 +73,7 @@ to RAM.
 | `cs_flash` | out | chip select, instruction memory (0x0000_0000) |
 | `cs_ram` | out | chip select, data memory (0x0100_0000) |
 | `gpio_o[3:0]` | out | GPIO 0x9100_0000 bits [3:0]: heartbeat, PASS, FAIL, RUN |
+| `ir_i` | in | IR obstacle sensor OUT, low = object (0x9200_0000, asynchronous) |
 
 Plus VDD / GND (5 V).
 

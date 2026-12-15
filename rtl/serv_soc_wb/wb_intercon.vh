@@ -1,4 +1,4 @@
-// [TKM-SOC1] interconnect wires: SERV master, QSPI and GPIO slaves
+// [TKM-SOC1] interconnect wires: SERV master, QSPI, GPIO and IR sensor slaves
 wire [31:0] wb_serv_adr;
 wire [31:0] wb_serv_dat;
 wire  [3:0] wb_serv_sel;
@@ -35,6 +35,18 @@ wire [31:0] wb_gpio0_rdt;
 wire        wb_gpio0_ack;
 wire        wb_gpio0_err;
 wire        wb_gpio0_rty;
+wire [31:0] wb_ir0_adr;
+wire [31:0] wb_ir0_dat;
+wire  [3:0] wb_ir0_sel;
+wire        wb_ir0_we;
+wire        wb_ir0_cyc;
+wire        wb_ir0_stb;
+wire  [2:0] wb_ir0_cti;
+wire  [1:0] wb_ir0_bte;
+wire [31:0] wb_ir0_rdt;
+wire        wb_ir0_ack;
+wire        wb_ir0_err;
+wire        wb_ir0_rty;
 
 wb_intercon wb_intercon0
    (.wb_clk_i        (wb_clk),
@@ -74,4 +86,16 @@ wb_intercon wb_intercon0
     .wb_gpio0_rdt_i  (wb_gpio0_rdt),
     .wb_gpio0_ack_i  (wb_gpio0_ack),
     .wb_gpio0_err_i  (wb_gpio0_err),
-    .wb_gpio0_rty_i  (wb_gpio0_rty));
+    .wb_gpio0_rty_i  (wb_gpio0_rty),
+    .wb_ir0_adr_o    (wb_ir0_adr),
+    .wb_ir0_dat_o    (wb_ir0_dat),
+    .wb_ir0_sel_o    (wb_ir0_sel),
+    .wb_ir0_we_o     (wb_ir0_we),
+    .wb_ir0_cyc_o    (wb_ir0_cyc),
+    .wb_ir0_stb_o    (wb_ir0_stb),
+    .wb_ir0_cti_o    (wb_ir0_cti),
+    .wb_ir0_bte_o    (wb_ir0_bte),
+    .wb_ir0_rdt_i    (wb_ir0_rdt),
+    .wb_ir0_ack_i    (wb_ir0_ack),
+    .wb_ir0_err_i    (wb_ir0_err),
+    .wb_ir0_rty_i    (wb_ir0_rty));
